@@ -30,12 +30,17 @@
         .map((i) => `<tr><td>${i.jumlah}× ${i.nama}</td><td>${formatRupiah(i.harga * i.jumlah)}</td></tr>`)
         .join("");
 
+      const barisDiskon = p.diskon > 0
+        ? `<tr class="diskon-row"><td>Diskon (${p.kode_diskon})</td><td id="struk-diskon">-${formatRupiah(p.diskon)}</td></tr>`
+        : "";
+
       wadah.innerHTML = `
         <p>No. pesanan: <strong id="struk-id">#${p.id}</strong></p>
         <p>Pembeli: <strong>${p.nama_pembeli}</strong></p>
         <table class="rincian">
           ${baris}
           <tr class="garis"><td>Subtotal</td><td id="struk-subtotal">${formatRupiah(p.subtotal)}</td></tr>
+          ${barisDiskon}
           <tr><td>Pajak (10%)</td><td id="struk-pajak">${formatRupiah(p.pajak)}</td></tr>
           <tr><td>Biaya layanan</td><td id="struk-biaya-layanan">${formatRupiah(p.biaya_layanan)}</td></tr>
           <tr class="total"><td>Total</td><td id="struk-total">${formatRupiah(p.total)}</td></tr>

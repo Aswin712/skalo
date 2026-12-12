@@ -1,7 +1,7 @@
 const express = require("express");
 const path = require("path");
 const { MENU } = require("./data/menu");
-const { hitungRincian, cariMenu } = require("./lib/hitung");
+const { hitungRincian, cariMenu, cariDiskon, DAFTAR_DISKON } = require("./lib/hitung");
 
 // ---------------------------------------------------------------
 // Environment variable
@@ -36,10 +36,19 @@ app.get("/api/menu", (req, res) => {
   res.json(MENU);
 });
 
+// Daftar kode diskon yang tersedia
+app.get("/api/diskon", (req, res) => {
+  const daftar = Object.entries(DAFTAR_DISKON).map(([kode, info]) => ({
+    kode,
+    ...info,
+  }));
+  res.json(daftar);
+});
+
 // Buat pesanan baru
-// Body: { nama_pembeli, items: [{ id, jumlah }], total }
+// Body: { nama_pembeli, items: [{ id, jumlah }], kode_diskon?, total }
 app.post("/api/pesanan", (req, res) => {
-  const { nama_pembeli, items, total } = req.body || {};
+  const { nama_pembeli, items, kode_diskon, total } = req.body || {};
 
   if (!nama_pembeli || !String(nama_pembeli).trim()) {
     return res.status(400).json({ error: "Nama pembeli wajib diisi." });
@@ -52,8 +61,11 @@ app.post("/api/pesanan", (req, res) => {
       return res.status(400).json({ error: "Data item pesanan tidak valid." });
     }
   }
+  if (String(kode_diskon || "").trim() && !cariDiskon(kode_diskon)) {
+    return res.status(400).json({ error: "Kode diskon tidak valid." });
+  }
 
-  const rincian = hitungRincian(items);
+  const rincian = hitungRincian(items, kode_diskon);
 
   // Keamanan: total dari browser harus sama dengan hitungan server.
   if (Number(total) !== rincian.total) {
@@ -88,12 +100,14 @@ app.get("/api/pesanan/:id", (req, res) => {
 app.get("/api/laporan", (req, res) => {
   let pendapatan = 0;
   let total_pajak = 0;
+  let total_diskon = 0;
   const terjual = {};
 
   for (const p of daftarPesanan) {
-    const rincian = hitungRincian(p.items);
+    const rincian = hitungRincian(p.items, p.kode_diskon);
     pendapatan += rincian.total;
     total_pajak += rincian.pajak;
+    total_diskon += rincian.diskon;
     for (const i of p.items) {
       terjual[i.nama] = (terjual[i.nama] || 0) + i.jumlah;
     }
@@ -103,6 +117,7 @@ app.get("/api/laporan", (req, res) => {
     jumlah_pesanan: daftarPesanan.length,
     pendapatan,
     total_pajak,
+    total_diskon,
     terjual,
   });
 });

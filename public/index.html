@@ -22,8 +22,19 @@
       <h2>Keranjang</h2>
       <ul id="isi-keranjang"><li class="kosong">Belum ada pesanan.</li></ul>
 
+      <div class="blok-diskon">
+        <label for="kode-diskon">Kode diskon (opsional)</label>
+        <div class="baris-diskon">
+          <input id="kode-diskon" type="text" placeholder="Contoh: HEMAT10" />
+          <button id="btn-diskon" type="button">Pakai</button>
+        </div>
+        <p id="info-diskon" class="info-diskon"></p>
+        <p class="hint-diskon">Kode: <code>HEMAT10</code> (10%), <code>MAHASISWA20</code> (20%), <code>POTONG5RB</code> (Rp5.000)</p>
+      </div>
+
       <table class="rincian">
         <tr><td>Subtotal</td><td id="subtotal">Rp0</td></tr>
+        <tr id="baris-diskon" class="diskon-row tersembunyi"><td>Diskon <span id="label-kode-diskon"></span></td><td id="diskon">-Rp0</td></tr>
         <tr><td>Pajak (10%)</td><td id="pajak">Rp0</td></tr>
         <tr><td>Biaya layanan</td><td id="biaya-layanan">Rp0</td></tr>
         <tr class="total"><td>Total</td><td id="total">Rp0</td></tr>

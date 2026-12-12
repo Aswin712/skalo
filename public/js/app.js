@@ -1,5 +1,6 @@
 // Logika halaman menu dan keranjang.
 let keranjang = []; // [{ id, nama, harga, jumlah }]
+let kodeDiskonAktif = "";
 
 async function muatInfo() {
   const res = await fetch("/api/info");
@@ -61,11 +62,46 @@ function tampilkanKeranjang() {
     daftar.appendChild(li);
   }
 
-  const r = hitungRincianBrowser(keranjang);
+  const r = hitungRincianBrowser(keranjang, kodeDiskonAktif);
   document.getElementById("subtotal").textContent = formatRupiah(r.subtotal);
+
+  const barisDiskon = document.getElementById("baris-diskon");
+  document.getElementById("label-kode-diskon").textContent = r.kode_diskon ? `(${r.kode_diskon})` : "";
+  document.getElementById("diskon").textContent = r.diskon > 0 ? `-${formatRupiah(r.diskon)}` : "Rp0";
+  barisDiskon.classList.toggle("tersembunyi", r.diskon === 0);
+
   document.getElementById("pajak").textContent = formatRupiah(r.pajak);
   document.getElementById("biaya-layanan").textContent = formatRupiah(r.biaya_layanan);
   document.getElementById("total").textContent = formatRupiah(r.total);
+}
+
+function terapkanDiskon() {
+  const input = document.getElementById("kode-diskon");
+  const info = document.getElementById("info-diskon");
+  const kode = normalisasiKodeDiskon(input.value);
+
+  if (!kode) {
+    kodeDiskonAktif = "";
+    info.textContent = "";
+    info.className = "info-diskon";
+    tampilkanKeranjang();
+    return;
+  }
+
+  const promo = cariDiskonBrowser(kode);
+  if (!promo) {
+    kodeDiskonAktif = "";
+    info.textContent = `Kode diskon "${kode}" tidak valid.`;
+    info.className = "info-diskon error";
+    tampilkanKeranjang();
+    return;
+  }
+
+  kodeDiskonAktif = promo.kode;
+  input.value = promo.kode;
+  info.textContent = `Kode ${promo.kode} diterapkan (${promo.label}).`;
+  info.className = "info-diskon sukses";
+  tampilkanKeranjang();
 }
 
 async function kirimPesanan() {
@@ -73,7 +109,7 @@ async function kirimPesanan() {
   error.textContent = "";
 
   const nama = document.getElementById("nama-pembeli").value;
-  const r = hitungRincianBrowser(keranjang);
+  const r = hitungRincianBrowser(keranjang, kodeDiskonAktif);
 
   const res = await fetch("/api/pesanan", {
     method: "POST",
@@ -81,6 +117,7 @@ async function kirimPesanan() {
     body: JSON.stringify({
       nama_pembeli: nama,
       items: keranjang.map((i) => ({ id: i.id, jumlah: i.jumlah })),
+      kode_diskon: kodeDiskonAktif || undefined,
       total: r.total,
     }),
   });
@@ -93,6 +130,13 @@ async function kirimPesanan() {
   window.location.href = `/struk.html?id=${data.id}`;
 }
 
+document.getElementById("btn-diskon").addEventListener("click", terapkanDiskon);
+document.getElementById("kode-diskon").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    terapkanDiskon();
+  }
+});
 document.getElementById("btn-pesan").addEventListener("click", kirimPesanan);
 muatInfo();
 muatMenu();
